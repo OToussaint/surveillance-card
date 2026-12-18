@@ -144,7 +144,10 @@ class SurveillanceCard extends LitElement {
    */
   set hass(hass) {
     this._hass = hass;
-    this.updateCameras();
+    if (this.cameras) {
+      this._updateMotionState();
+      this.updateCameras();
+    }
   }
 
   /**
@@ -205,6 +208,7 @@ class SurveillanceCard extends LitElement {
         has_motion: motionEntities.some(entityId => states[entityId]?.state === "on"),
         last_motion: now,
         last_update: now,
+        refresh_needed: false,
         stream_url: "",
         url: attributes?.entity_picture,
       };
@@ -214,29 +218,54 @@ class SurveillanceCard extends LitElement {
   }
 
   /**
-   * Refresh motion state, image URLs, and camera ordering from Home Assistant.
+   * Apply motion-state changes immediately and focus the first newly active camera.
    */
-  _updateCameras() {
+  _updateMotionState() {
     const now = Date.now();
     const { states = {} } = this.hass || {};
     const activatedCameras = [];
+    let motionChanged = false;
 
     for (const camera of this.cameras) {
       const hadMotion = camera.has_motion === true;
-      const { motion_entities } = camera;
-      camera.has_motion = motion_entities.some(entityId => states[entityId]?.state === "on");
+      camera.has_motion = camera.motion_entities.some((entityId) => states[entityId]?.state === "on");
+
+      if (camera.has_motion !== hadMotion) {
+        motionChanged = true;
+        if (camera.has_motion) {
+          activatedCameras.push(camera);
+          camera.refresh_needed = true;
+        }
+      }
+
       if (camera.has_motion) {
         camera.last_motion = now;
       }
+    }
 
-      const motionActivated = !hadMotion && camera.has_motion;
-      if (motionActivated) {
-        activatedCameras.push(camera);
-      }
+    if (this.focusOnMotion && activatedCameras.length > 0) {
+      this._updateSelectedCamera(activatedCameras.find((camera) => camera === this.selectedCamera) || activatedCameras[0]);
+    }
 
-      // Motion triggers an immediate thumbnail refresh; otherwise use the configured interval.
-      if (motionActivated || now - camera.last_update > this.thumbInterval) {
+    if (motionChanged) {
+      this.cameras = [...this.cameras];
+    }
+  }
+
+  /**
+   * Refresh image URLs and camera ordering at the configured thumbnail interval.
+   */
+  _updateCameras() {
+    this._updateMotionState();
+
+    const now = Date.now();
+    const { states = {} } = this.hass || {};
+
+    for (const camera of this.cameras) {
+      // Motion marks the thumbnail for refresh; otherwise honor the configured interval.
+      if (camera.refresh_needed || now - camera.last_update > this.thumbInterval) {
         camera.last_update = now;
+        camera.refresh_needed = false;
       }
 
       const attributes = states[camera.entity]?.attributes || {};
@@ -244,10 +273,6 @@ class SurveillanceCard extends LitElement {
       camera.name = attributes.friendly_name;
       camera.url = `${attributes.entity_picture}&last_update=${camera.last_update}`;
       camera.stream_url = `/api/camera_proxy_stream/${camera.entity}?token=${camera.access_token}&interval=${this.updateInterval}`;
-    }
-
-    if (this.focusOnMotion && activatedCameras.length > 0) {
-      this._updateSelectedCamera(activatedCameras.find((c) => c === this.selectedCamera) || activatedCameras[0]);
     }
 
     this.cameras.sort(this._cameraSortComparer);
