@@ -490,6 +490,7 @@ class SurveillanceCard extends LitElement {
         height: 62px;
         bottom: 78px;
         margin-bottom: -62px;
+        transform: translateY(14px);
       }
 
       .toolbar.smallScreen{
