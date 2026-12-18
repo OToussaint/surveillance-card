@@ -26,6 +26,10 @@ Surveillance Card is a custom component for lovelace to be used as a panel for v
 | thumb_position | string | Position of the thumbnails (left, right, top, bottom, none) | left
 | muted | boolean | Enable to mute the audio from the cameras | false
 
+### Visual Editor
+
+The card can be configured from Home Assistant's visual editor. Add cameras with the camera entity picker, and optionally enter one or more motion entity IDs separated by commas. The editor also exposes the card's thumbnail, stream, motion-focus, capture-button, and layout options.
+
 ### Camera Parameters
 
 Each entry in the camera list takes the following options

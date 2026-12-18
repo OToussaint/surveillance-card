@@ -3,8 +3,31 @@ import {
   html,
   LitElement,
 } from "https://unpkg.com/lit-element@2.3.1/lit-element.js?module";
+import "./surveillance-card-editor.js";
 
 class SurveillanceCard extends LitElement {
+  /**
+   * Create the visual editor element requested by Home Assistant.
+   * @returns {HTMLElement} The registered surveillance-card editor element.
+   */
+  static getConfigElement() {
+    return document.createElement("surveillance-card-editor");
+  }
+
+  /**
+   * Provide an initial configuration using an available camera, if any.
+   * @param {Object} hass Home Assistant frontend instance.
+   * @returns {Object} A valid starter card configuration.
+   */
+  static getStubConfig(hass) {
+    const firstCamera = Object.keys(hass.states).find((entityId) => entityId.startsWith("camera."));
+    return { cameras: firstCamera ? [{ entity: firstCamera }] : [] };
+  }
+
+  /**
+   * Render camera thumbnails, capture controls, and the selected camera view.
+   * @returns {TemplateResult} The card's Lit template.
+   */
   render() {
     if (!this.cameras) {
       return html`<div class="loading">Loading Cameras...</div>`;
@@ -24,6 +47,7 @@ class SurveillanceCard extends LitElement {
         <div class="thumbs">
           ${this.cameras.filter((c) => c.access_token).map((camera) => {
               let thumbClass = camera.has_motion ? "thumb motion" : "thumb";
+              thumbClass += camera === this.selectedCamera ? " selected" : "";
 
               return html`
                 <div class="${thumbClass}" @click="${() => this._updateSelectedCamera(camera)}">
@@ -43,7 +67,15 @@ class SurveillanceCard extends LitElement {
     `;
   }
 
+  /**
+   * Render the selected camera as a still image or a Home Assistant live stream.
+   * @returns {TemplateResult} The main camera view, or an empty template when unavailable.
+   */
   renderMain() {
+    if (!this.selectedCamera) {
+      return html``;
+    }
+
     if (this.liveStream) {
       const cameraObj = this.hass.states[this.selectedCamera.entity];
       if (!cameraObj) {
@@ -62,6 +94,10 @@ class SurveillanceCard extends LitElement {
     return html`<img src="${this.selectedCamera.stream_url}" alt="${this.selectedCamera.name}" />`;
   }
 
+  /**
+   * Declare reactive properties observed by LitElement.
+   * @returns {Object} LitElement property metadata.
+   */
   static get properties() {
     return {
       hass: { type: Object },
@@ -79,25 +115,44 @@ class SurveillanceCard extends LitElement {
     };
   }
 
+  /**
+   * Return the current Home Assistant frontend instance.
+   * @returns {Object} Home Assistant state and service API.
+   */
   get hass() {
     return this._hass;
   }
 
+  /**
+   * Store Home Assistant state and refresh camera metadata.
+   * @param {Object} hass Updated Home Assistant frontend instance.
+   */
   set hass(hass) {
     this._hass = hass;
     this.updateCameras();
   }
 
+  /**
+   * Start periodic camera refreshes when the card enters the document.
+   */
   connectedCallback() {
     super.connectedCallback();
     this.thumbUpdater = setInterval(() => this.updateCameras(), this.thumbInterval);
   }
 
+  /**
+   * Stop periodic camera refreshes when the card leaves the document.
+   */
   disconnectedCallback() {
     super.disconnectedCallback();
     clearInterval(this.thumbUpdater);
   }
 
+  /**
+   * Apply YAML card options and initialize each configured camera.
+   * @param {Object} config User-supplied Lovelace card configuration.
+   * @throws {Error} When the required cameras option is missing.
+   */
   setConfig(config) {
     if (!config.cameras) {
       throw new Error("You need to define cameras");
@@ -113,11 +168,11 @@ class SurveillanceCard extends LitElement {
     this.muted = config.muted === true;
     this.focusInterval = (config.focus_interval || 0) * 1000;
 
-    // There must be better way to tell if HA front end running from app or browser
-    // Confirmed working on iOS, should be verified on Android app
+    // The native Home Assistant apps do not support downloading the capture images.
     this.isMobileApp = navigator.userAgent.indexOf("HomeAssistant") > -1;
 
     const now = Date.now();
+    // Cache state and timestamps so later refreshes can detect motion transitions.
     this.cameras = config.cameras.map((camera) => {
       const { states = {} } = this.hass || {};
       const entity = states[camera.entity];
@@ -140,6 +195,9 @@ class SurveillanceCard extends LitElement {
     this._updateSelectedCamera();
   }
 
+  /**
+   * Refresh motion state, image URLs, and camera ordering from Home Assistant.
+   */
   _updateCameras() {
     const now = Date.now();
     const { states = {} } = this.hass || {};
@@ -158,7 +216,7 @@ class SurveillanceCard extends LitElement {
         activatedCameras.push(camera);
       }
 
-      // update if there was just motion occurred or the thumb interval was reached.
+      // Motion triggers an immediate thumbnail refresh; otherwise use the configured interval.
       if (motionActivated || now - camera.last_update > this.thumbInterval) {
         camera.last_update = now;
       }
@@ -178,11 +236,17 @@ class SurveillanceCard extends LitElement {
     this.cameras = [...this.cameras];
   }
 
+  /**
+   * Select a camera and schedule the next automatic switch when enabled.
+   * @param {Object} [camera] Camera to select; omitted to choose an available camera.
+   * @param {boolean} autochanged True when selection was triggered by the rotation timer.
+   */
   _updateSelectedCamera(camera, autochanged = false) {
     if (!autochanged) {
       clearTimeout(this.autochangeTimer);
     }
 
+    // Prefer an active camera when the requested camera is unavailable.
     if (!camera || !camera.access_token) {
       let availableCameras = this.cameras.filter((c) => c.access_token && c.has_motion);
       availableCameras.sort(this._cameraSortComparer);
@@ -198,6 +262,9 @@ class SurveillanceCard extends LitElement {
     }
   }
 
+  /**
+   * Advance selection to the next camera, wrapping at the end of the list.
+   */
   _nextCamera() {
     let current_index = this.cameras.indexOf(this.selectedCamera);
     let next_index = current_index + 1;
@@ -209,8 +276,13 @@ class SurveillanceCard extends LitElement {
     this._updateSelectedCamera(this.cameras[next_index], true);
   }
 
+  /**
+   * Compare cameras by their motion state and thumbnail refresh timestamps.
+   * @param {Object} cameraA First camera to compare.
+   * @param {Object} cameraB Second camera to compare.
+   * @returns {number|undefined} Comparison value used by the camera sort.
+   */
   _cameraSortComparer(cameraA, cameraB) {
-    // prefer has_motion
     if (cameraA.has_motion < cameraB.has_motion) {
       return 1;
     }
@@ -225,6 +297,10 @@ class SurveillanceCard extends LitElement {
     }
   }
 
+  /**
+   * Download a sequence of snapshots at the thumbnail refresh interval.
+   * @param {MouseEvent} clickEvent Click event from the camera's record control.
+   */
   _recordSequence(clickEvent){
     let currentThumbSnapshotBtn = clickEvent.srcElement.previousElementSibling;
     let cameraThumbContainer = clickEvent.srcElement.parentElement.previousElementSibling;
@@ -247,13 +323,23 @@ class SurveillanceCard extends LitElement {
     }, this.thumbInterval);
   }
 
+  /**
+   * Define the card layout, thumbnail states, and capture-control styling.
+   * @returns {CSSResult} LitElement styles applied to the card shadow root.
+   */
   static get styles() {
     return css`
+      * {
+        box-sizing: border-box;
+      }
+
       .container {
-        height: 100%;
-        width: 100%;
+        height: calc(100% - 80px);
+        width: calc(100% - 10px);
         display: flex;
         align-items: stretch;
+        position: absolute;
+        overflow: hidden;
       }
 
       .thumbs {
@@ -310,17 +396,22 @@ class SurveillanceCard extends LitElement {
         border-color: var(--accent-color);
       }
 
+      .thumb.selected img {
+        border-color: var(--accent-color);
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+      }
+
       img {
         display: block;
       }
 
       .mainImage {
+        margin-top: 2px;
         flex: 3;
         height: 100%;
         position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        align-items: flex-start;
+        justify-content: flex-start;
         overflow: hidden;
       }
 
@@ -410,11 +501,21 @@ class SurveillanceCard extends LitElement {
     `;
   }
 
+  /**
+   * Limit callback frequency while retaining the latest call made during the delay.
+   * @param {Function} callback Function to invoke.
+   * @param {number} delay Minimum delay between invocations, in milliseconds.
+   * @returns {Function} Throttled wrapper around the callback.
+   */
   throttle(callback, delay) {
     let isThrottled = false,
       args,
       context;
 
+    /**
+     * Invoke immediately, then replay at most one call with the latest arguments.
+     * @returns {void}
+     */
     function wrapper() {
       if (isThrottled) {
         args = arguments;
