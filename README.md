@@ -20,6 +20,7 @@ Surveillance Card is a custom component for lovelace to be used as a panel for v
 | update_interval | number | Update interval for main image in seconds (_min_ 0.5) | 1
 | focus_interval | number | Update interval for automatic transition to next camera in seconds (_min_ 10) | 0
 | show_capture_buttons | boolean | Show screenshot and record buttons | true
+| show_light_switch | boolean | Show a light toggle on thumbnails for cameras with a configured light entity | false
 | recording_duration | number | Number of seconds to record after clicking record button (_min_ 0.5) | 10
 | focus_motion | boolean | Switch to camera when motion detected | true
 | camera_view | string | “live” will show the live view if  the `stream` integration is enabled. | ""
@@ -28,7 +29,7 @@ Surveillance Card is a custom component for lovelace to be used as a panel for v
 
 ### Visual Editor
 
-The card can be configured from Home Assistant's visual editor. Add cameras with the camera entity picker, and optionally enter one or more motion entity IDs separated by commas. You can also select a light entity and enable **Show light switch** to display a light toggle on that camera's thumbnail. The icon is only shown when the selected light entity exists. The editor also exposes the card's thumbnail, stream, motion-focus, capture-button, and layout options.
+The card can be configured from Home Assistant's visual editor. Add cameras with the camera entity picker, and optionally enter one or more motion entity IDs separated by commas. You can also select a light entity for each camera; the global **Show light switch** option controls whether available light toggles appear on thumbnails. A toggle is only shown when that camera has a valid light entity.
 
 ### Camera Parameters
 
@@ -39,7 +40,6 @@ Each entry in the camera list takes the following options
 | entity | string or array | Camera entity_id | **Required**
 | motion_entity | string | entity_id of a binary sensor to use for motion detection (_uses state=='on' as motion detected_) | none
 | light_entity | string | Light entity_id to toggle from the camera thumbnail | none
-| show_light_switch | boolean | Show the light toggle when the configured light entity exists | false
 
 ---
 

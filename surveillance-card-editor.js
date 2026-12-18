@@ -31,6 +31,10 @@ class SurveillanceCardEditor extends LitElement {
    * @param {Object} config Existing Lovelace card configuration.
    */
   setConfig(config) {
+    const showLightSwitch = config.show_light_switch === undefined
+      ? (config.cameras || []).some((camera) => camera.show_light_switch === true)
+      : config.show_light_switch;
+
     this._config = {
       thumb_interval: 10,
       update_interval: 1,
@@ -38,11 +42,17 @@ class SurveillanceCardEditor extends LitElement {
       recording_duration: 10,
       focus_motion: true,
       show_capture_buttons: true,
+      show_light_switch: false,
       camera_view: "",
       thumb_position: "left",
       muted: false,
       ...config,
-      cameras: (config.cameras || []).map((camera) => ({ ...camera })),
+      show_light_switch: showLightSwitch,
+      cameras: (config.cameras || []).map((camera) => {
+        const cameraConfig = { ...camera };
+        delete cameraConfig.show_light_switch;
+        return cameraConfig;
+      }),
     };
   }
 
@@ -85,13 +95,6 @@ class SurveillanceCardEditor extends LitElement {
               ></ha-entity-picker>
             </label>
             <label>
-              Show light switch
-              <ha-switch
-                .checked=${camera.show_light_switch === true}
-                @change=${(event) => this._updateCamera(index, "show_light_switch", event.target.checked)}
-              ></ha-switch>
-            </label>
-            <label>
               Motion entities (optional, comma-separated)
               <input
                 type="text"
@@ -119,6 +122,7 @@ class SurveillanceCardEditor extends LitElement {
       { name: "recording_duration", selector: { number: { min: 0.5, step: 0.5, mode: "box" } } },
       { name: "focus_motion", selector: { boolean: {} } },
       { name: "show_capture_buttons", selector: { boolean: {} } },
+      { name: "show_light_switch", selector: { boolean: {} } },
       {
         name: "camera_view",
         selector: {
@@ -156,6 +160,7 @@ class SurveillanceCardEditor extends LitElement {
       recording_duration: "Recording duration (seconds)",
       focus_motion: "Switch to a camera when motion is detected",
       show_capture_buttons: "Show snapshot and recording buttons",
+      show_light_switch: "Show light switch",
       camera_view: "Camera view",
       thumb_position: "Thumbnail position",
       muted: "Mute live stream",

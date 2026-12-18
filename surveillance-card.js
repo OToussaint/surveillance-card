@@ -55,7 +55,7 @@ class SurveillanceCard extends LitElement {
               return html`
                 <div class="${thumbClass}" @click="${() => this._updateSelectedCamera(camera)}">
                   <img src="${camera.url}" alt="${camera.name}" />
-                  ${camera.showLightSwitch && lightState ? html`
+                  ${this.showLightSwitch && lightState ? html`
                     <button
                       class="light-switch ${lightState.state === "on" ? "on" : ""}"
                       type="button"
@@ -124,6 +124,7 @@ class SurveillanceCard extends LitElement {
       updateInterval: { type: Number },
       recordingDuration: { type: Number },
       showCaptureButtons: { type: Boolean },
+      showLightSwitch: { type: Boolean },
       liveStream: { type: Boolean },
       focusInterval: { type: Number }
     };
@@ -177,6 +178,8 @@ class SurveillanceCard extends LitElement {
     this.updateInterval = config.update_interval || 1.0;
     this.recordingDuration = config.recording_duration || 10.0;
     this.showCaptureButtons = config.show_capture_buttons !== false;
+    this.showLightSwitch = config.show_light_switch === true ||
+      (config.show_light_switch === undefined && config.cameras.some((camera) => camera.show_light_switch === true));
     this.liveStream = config.camera_view === "live";
     this.thumbPosition = config.thumb_position || "left";
     this.muted = config.muted === true;
@@ -197,7 +200,6 @@ class SurveillanceCard extends LitElement {
         access_token: attributes?.access_token,
         entity: camera.entity,
         lightEntity: camera.light_entity,
-        showLightSwitch: camera.show_light_switch === true,
         motion_entities: motionEntities,
         name: attributes?.friendly_name,
         has_motion: motionEntities.some(entityId => states[entityId]?.state === "on"),
