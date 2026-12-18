@@ -76,6 +76,22 @@ class SurveillanceCardEditor extends LitElement {
               @value-changed=${(event) => this._updateCamera(index, "entity", event.detail.value)}
             ></ha-entity-picker>
             <label>
+              Light entity (optional)
+              <ha-entity-picker
+                .hass=${this.hass}
+                .value=${camera.light_entity || ""}
+                .includeDomains=${["light"]}
+                @value-changed=${(event) => this._updateCamera(index, "light_entity", event.detail.value)}
+              ></ha-entity-picker>
+            </label>
+            <label>
+              Show light switch
+              <ha-switch
+                .checked=${camera.show_light_switch === true}
+                @change=${(event) => this._updateCamera(index, "show_light_switch", event.target.checked)}
+              ></ha-switch>
+            </label>
+            <label>
               Motion entities (optional, comma-separated)
               <input
                 type="text"

@@ -48,10 +48,24 @@ class SurveillanceCard extends LitElement {
           ${this.cameras.filter((c) => c.access_token).map((camera) => {
               let thumbClass = camera.has_motion ? "thumb motion" : "thumb";
               thumbClass += camera === this.selectedCamera ? " selected" : "";
+              const lightState = camera.lightEntity?.startsWith("light.")
+                ? this.hass?.states?.[camera.lightEntity]
+                : undefined;
 
               return html`
                 <div class="${thumbClass}" @click="${() => this._updateSelectedCamera(camera)}">
                   <img src="${camera.url}" alt="${camera.name}" />
+                  ${camera.showLightSwitch && lightState ? html`
+                    <button
+                      class="light-switch ${lightState.state === "on" ? "on" : ""}"
+                      type="button"
+                      aria-label="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
+                      title="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
+                      @click="${(clickEvent) => this._toggleLight(clickEvent, camera.lightEntity)}"
+                    >
+                      <ha-icon icon="mdi:lightbulb"></ha-icon>
+                    </button>
+                  ` : ""}
                 </div>
                 <div class="toolbar ${showToolbarClass} ${screenSizeClass}" >
                   <a target="_blank" class="snapshot" href="${camera.url}" download="${camera.name.replace(' ','_')+"_"+ new Date().toISOString()+".jpg"}"></a>
@@ -182,6 +196,8 @@ class SurveillanceCard extends LitElement {
       return {
         access_token: attributes?.access_token,
         entity: camera.entity,
+        lightEntity: camera.light_entity,
+        showLightSwitch: camera.show_light_switch === true,
         motion_entities: motionEntities,
         name: attributes?.friendly_name,
         has_motion: motionEntities.some(entityId => states[entityId]?.state === "on"),
@@ -260,6 +276,17 @@ class SurveillanceCard extends LitElement {
     if (this.focusInterval >= 10000) {
       this.autochangeTimer = setTimeout(() => { this._nextCamera() }, this.focusInterval);
     }
+  }
+
+  /**
+   * Toggle a configured Home Assistant light without selecting its camera thumbnail.
+   * @param {MouseEvent} clickEvent Click event from the light control.
+   * @param {string} lightEntity Entity ID of the light to toggle.
+   * @returns {Promise<void>} Resolves when Home Assistant completes the service call.
+   */
+  async _toggleLight(clickEvent, lightEntity) {
+    clickEvent.stopPropagation();
+    await this.hass.callService("light", "toggle", { entity_id: lightEntity });
   }
 
   /**
@@ -390,6 +417,31 @@ class SurveillanceCard extends LitElement {
         width: calc(100% - 9px);
         padding: 2px 4px;
         position: relative;
+      }
+
+      .light-switch {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        color: var(--secondary-text-color);
+        background: var(--ha-card-background, var(--card-background-color));
+        border: 0;
+        border-radius: 50%;
+        box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0, 0, 0, 0.3));
+        cursor: pointer;
+      }
+
+      .light-switch.on {
+        color: var(--state-light-active-color, var(--warning-color));
+      }
+
+      .light-switch ha-icon {
+        --mdc-icon-size: 22px;
       }
 
       .thumb.motion > img {
