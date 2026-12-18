@@ -423,8 +423,8 @@ class SurveillanceCard extends LitElement {
 
       .light-switch {
         position: absolute;
-        top: 8px;
-        right: 8px;
+        top: 16px;
+        right: 16px;
         display: grid;
         place-items: center;
         width: 36px;
