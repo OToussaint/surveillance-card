@@ -61,7 +61,12 @@ class SurveillanceCard extends LitElement {
                       type="button"
                       aria-label="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
                       title="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
-                      @click="${(clickEvent) => this._toggleLight(clickEvent, camera.lightEntity)}"
+                      @pointerdown="${(e) => { this._pointerDownTime = e.timeStamp; }}"
+                      @pointerup="${(e) => {
+                        const duration = e.timeStamp - (this._pointerDownTime || e.timeStamp);
+                        this._isLongClick = duration > 500;
+                      }}"
+                      @click="${(clickEvent) => this._toggleLight(clickEvent, camera.lightEntity, this._isLongClick)}"
                     >
                       <ha-icon icon="mdi:lightbulb"></ha-icon>
                     </button>
@@ -187,6 +192,8 @@ class SurveillanceCard extends LitElement {
     this.thumbPosition = config.thumb_position || "left";
     this.muted = config.muted === true;
     this.focusInterval = (config.focus_interval || 0) * 1000;
+    this._isLongClick = false;
+    this._pointerDownTime = 0;
 
     // The native Home Assistant apps do not support downloading the capture images.
     this.isMobileApp = navigator.userAgent.indexOf("HomeAssistant") > -1;
@@ -307,13 +314,29 @@ class SurveillanceCard extends LitElement {
 
   /**
    * Toggle a configured Home Assistant light without selecting its camera thumbnail.
+   * On a long click (pointer pressed > 500ms), opens the light's more-info view instead.
    * @param {MouseEvent} clickEvent Click event from the light control.
    * @param {string} lightEntity Entity ID of the light to toggle.
-   * @returns {Promise<void>} Resolves when Home Assistant completes the service call.
+   * @param {boolean} isLongClick True when the press was a long click.
+   * @returns {Promise<void>} Resolves when Home Assistant completes the action.
    */
-  async _toggleLight(clickEvent, lightEntity) {
+  async _toggleLight(clickEvent, lightEntity, isLongClick = false) {
     clickEvent.stopPropagation();
-    await this.hass.callService("light", "toggle", { entity_id: lightEntity });
+    this._isLongClick = false;
+    if (isLongClick) {
+      await this._moreInfo(lightEntity);
+    } else {
+      await this.hass.callService("light", "toggle", { entity_id: lightEntity });
+    }
+  }
+
+  /**
+   * Open the more-info view for a Home Assistant entity.
+   * @param {string} entityId Entity ID to show more-info for.
+   * @returns {Promise<void>}
+   */
+  async _moreInfo(entityId) {
+    window.open(`/frontend/state-entity?entity_id=${entityId}`, "_blank");
   }
 
   /**
