@@ -423,7 +423,28 @@ class SurveillanceCard extends LitElement {
         text-align:center;
       }
 
-      .container.thumbs-left {
+      .container.thumbs-left,
+      .container.thumbs-right {
+        overflow-y: auto;
+      }
+
+      .thumbs-left .thumbs,
+      .thumbs-right .thumbs {
+        flex: 0 0 calc(16.6667% - 6px);
+        min-width: 0;
+        overflow: visible;
+        z-index: 1;
+      }
+
+      .thumbs-left .mainImage,
+      .thumbs-right .mainImage {
+        position: sticky;
+        top: 0;
+      }
+
+      .thumbs-left .camera-thumbnail,
+      .thumbs-right .camera-thumbnail {
+        width: 100%;
       }
 
       .container.thumbs-right {
@@ -466,6 +487,18 @@ class SurveillanceCard extends LitElement {
         .camera-thumbnail:hover .thumb > img,
         .camera-thumbnail:focus-within .thumb > img {
           min-height: 91px;
+        }
+
+        .thumbs-left .camera-thumbnail:hover,
+        .thumbs-left .camera-thumbnail:focus-within,
+        .thumbs-right .camera-thumbnail:hover,
+        .thumbs-right .camera-thumbnail:focus-within {
+          width: 150%;
+        }
+
+        .thumbs-right .camera-thumbnail:hover,
+        .thumbs-right .camera-thumbnail:focus-within {
+          margin-left: -50%;
         }
       }
 
