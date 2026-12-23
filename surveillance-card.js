@@ -43,7 +43,10 @@ class SurveillanceCard extends LitElement {
     const showToolbarClass = ( !this.isMobileApp && this.showCaptureButtons ) ? "" : "hidden";
 
     return html`
-      <div class="container thumbs-${this.thumbPosition}">
+      <div class="container thumbs-${this.thumbPosition}"
+        role="region"
+        aria-label="Camera views"
+        tabindex="${this.thumbPosition === "left" || this.thumbPosition === "right" ? "0" : "-1"}">
         <div class="thumbs">
           ${this.cameras.filter((c) => c.access_token).map((camera) => {
               let thumbClass = camera.has_motion ? "thumb motion" : "thumb";
@@ -426,6 +429,17 @@ class SurveillanceCard extends LitElement {
       .container.thumbs-left,
       .container.thumbs-right {
         overflow-y: auto;
+        scrollbar-width: none;
+      }
+
+      .container.thumbs-left::-webkit-scrollbar,
+      .container.thumbs-right::-webkit-scrollbar {
+        display: none;
+      }
+
+      .container:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
       }
 
       .thumbs-left .thumbs,
@@ -440,6 +454,7 @@ class SurveillanceCard extends LitElement {
       .thumbs-right .mainImage {
         position: sticky;
         top: 0;
+        height: calc(100% - 2px);
       }
 
       .thumbs-left .camera-thumbnail,
