@@ -129,6 +129,8 @@ class SurveillanceCard extends LitElement {
       hass: { type: Object },
       cameras: { type: Array },
       selectedCamera: { type: Object },
+      preview: { type: Boolean, reflect: true },
+      layout: { type: String, reflect: true },
       focusOnMotion: { type: Boolean },
       thumbInterval: { type: Number },
       thumbPosition: { type: String },
@@ -410,6 +412,18 @@ class SurveillanceCard extends LitElement {
     return css`
       * {
         box-sizing: border-box;
+      }
+
+      :host([preview][layout="panel"]) {
+        display: block;
+        height: 100%;
+        position: relative;
+        overflow: hidden;
+      }
+
+      :host([preview][layout="panel"]) .container {
+        top: 0;
+        height: 100%;
       }
 
       .container {
