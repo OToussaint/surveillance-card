@@ -46,7 +46,7 @@ class SurveillanceCard extends LitElement {
       <div class="container thumbs-${this.thumbPosition}"
         role="region"
         aria-label="Camera views"
-        tabindex="${this.thumbPosition === "left" || this.thumbPosition === "right" ? "0" : "-1"}">
+        tabindex="${this.thumbPosition === "none" ? "-1" : "0"}">
         <div class="thumbs">
           ${this.cameras.filter((c) => c.access_token).map((camera) => {
               let thumbClass = camera.has_motion ? "thumb motion" : "thumb";
@@ -427,14 +427,22 @@ class SurveillanceCard extends LitElement {
       }
 
       .container.thumbs-left,
-      .container.thumbs-right {
-        overflow-y: auto;
+      .container.thumbs-right,
+      .container.thumbs-top,
+      .container.thumbs-bottom {
         scrollbar-width: none;
       }
 
       .container.thumbs-left::-webkit-scrollbar,
-      .container.thumbs-right::-webkit-scrollbar {
+      .container.thumbs-right::-webkit-scrollbar,
+      .container.thumbs-top::-webkit-scrollbar,
+      .container.thumbs-bottom::-webkit-scrollbar {
         display: none;
+      }
+
+      .container.thumbs-left,
+      .container.thumbs-right {
+        overflow-y: auto;
       }
 
       .container:focus-visible {
@@ -468,20 +476,35 @@ class SurveillanceCard extends LitElement {
 
       .container.thumbs-top {
         flex-direction: column;
-      }
-
-      .container.thumbs-top .thumbs {
-        display: flex;
-        flex: unset;
+        overflow-x: auto;
       }
 
       .container.thumbs-bottom {
         flex-direction: column-reverse;
+        overflow-x: auto;
       }
 
+      .container.thumbs-top .thumbs,
       .container.thumbs-bottom .thumbs {
         display: flex;
-        flex: unset;
+        flex: 0 0 auto;
+        width: 100%;
+        overflow: visible;
+        z-index: 1;
+      }
+
+      .thumbs-top .camera-thumbnail,
+      .thumbs-bottom .camera-thumbnail {
+        flex: 0 0 calc(16.6667% - 6px);
+        min-width: 0;
+        margin: 0;
+      }
+
+      .thumbs-top .mainImage,
+      .thumbs-bottom .mainImage {
+        position: sticky;
+        left: 0;
+        width: 100%;
       }
 
       .container.thumbs-none .thumbs {
@@ -514,6 +537,38 @@ class SurveillanceCard extends LitElement {
         .thumbs-right .camera-thumbnail:hover,
         .thumbs-right .camera-thumbnail:focus-within {
           margin-left: -50%;
+        }
+
+        .thumbs-top .camera-thumbnail:hover,
+        .thumbs-top .camera-thumbnail:focus-within,
+        .thumbs-bottom .camera-thumbnail:hover,
+        .thumbs-bottom .camera-thumbnail:focus-within {
+          position: relative;
+          z-index: 1;
+          transform: scale(1.5);
+          transform-origin: left top;
+        }
+
+        .thumbs-bottom .camera-thumbnail:hover,
+        .thumbs-bottom .camera-thumbnail:focus-within {
+          transform-origin: left bottom;
+        }
+
+        .thumbs-top .camera-thumbnail:last-child:hover,
+        .thumbs-top .camera-thumbnail:last-child:focus-within {
+          transform-origin: right top;
+        }
+
+        .thumbs-bottom .camera-thumbnail:last-child:hover,
+        .thumbs-bottom .camera-thumbnail:last-child:focus-within {
+          transform-origin: right bottom;
+        }
+
+        .thumbs-top .camera-thumbnail:hover .thumb > img,
+        .thumbs-top .camera-thumbnail:focus-within .thumb > img,
+        .thumbs-bottom .camera-thumbnail:hover .thumb > img,
+        .thumbs-bottom .camera-thumbnail:focus-within .thumb > img {
+          min-height: 60.6667px;
         }
       }
 
