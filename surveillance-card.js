@@ -57,28 +57,30 @@ class SurveillanceCard extends LitElement {
 
               return html`
                 <div class="camera-thumbnail">
-                  <div class="${thumbClass}" @click="${() => this._updateSelectedCamera(camera)}">
-                    <img src="${camera.url}" alt="${camera.name}" />
-                    ${this.showLightSwitch && lightState ? html`
-                      <button
-                        class="light-switch ${lightState.state === "on" ? "on" : ""}"
-                        type="button"
-                        aria-label="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
-                        title="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
-                        @pointerdown="${(e) => { this._pointerDownTime = e.timeStamp; }}"
-                        @pointerup="${(e) => {
-                          const duration = e.timeStamp - (this._pointerDownTime || e.timeStamp);
-                          this._isLongClick = duration > 500;
-                        }}"
-                        @click="${(clickEvent) => this._toggleLight(clickEvent, camera.lightEntity, this._isLongClick)}"
-                      >
-                        <ha-icon icon="mdi:lightbulb"></ha-icon>
-                      </button>
-                    ` : ""}
-                  </div>
-                  <div class="toolbar ${showToolbarClass} ${screenSizeClass}" >
-                    <a target="_blank" class="snapshot" href="${camera.url}" download="${camera.name.replace(' ','_')+"_"+ new Date().toISOString()+".jpg"}" aria-label="Download snapshot"></a>
-                    <button type="button" class="record" aria-label="Record snapshots" @click="${(clickEvent) => this._recordSequence(clickEvent)}"></button>
+                  <div class="thumbnail-content">
+                    <div class="${thumbClass}" @click="${() => this._updateSelectedCamera(camera)}">
+                      <img src="${camera.url}" alt="${camera.name}" />
+                      ${this.showLightSwitch && lightState ? html`
+                        <button
+                          class="light-switch ${lightState.state === "on" ? "on" : ""}"
+                          type="button"
+                          aria-label="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
+                          title="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
+                          @pointerdown="${(e) => { this._pointerDownTime = e.timeStamp; }}"
+                          @pointerup="${(e) => {
+                            const duration = e.timeStamp - (this._pointerDownTime || e.timeStamp);
+                            this._isLongClick = duration > 500;
+                          }}"
+                          @click="${(clickEvent) => this._toggleLight(clickEvent, camera.lightEntity, this._isLongClick)}"
+                        >
+                          <ha-icon icon="mdi:lightbulb"></ha-icon>
+                        </button>
+                      ` : ""}
+                    </div>
+                    <div class="toolbar ${showToolbarClass} ${screenSizeClass}" >
+                      <a target="_blank" class="snapshot" href="${camera.url}" download="${camera.name.replace(' ','_')+"_"+ new Date().toISOString()+".jpg"}" aria-label="Download snapshot"></a>
+                      <button type="button" class="record" aria-label="Record snapshots" @click="${(clickEvent) => this._recordSequence(clickEvent)}"></button>
+                    </div>
                   </div>
                 </div>
               `;
@@ -545,23 +547,21 @@ class SurveillanceCard extends LitElement {
         .thumbs-bottom .camera-thumbnail:focus-within {
           position: relative;
           z-index: 1;
+          flex-basis: calc(25% - 9px);
+        }
+
+        .thumbs-top .camera-thumbnail:hover .thumbnail-content,
+        .thumbs-top .camera-thumbnail:focus-within .thumbnail-content,
+        .thumbs-bottom .camera-thumbnail:hover .thumbnail-content,
+        .thumbs-bottom .camera-thumbnail:focus-within .thumbnail-content {
+          width: 66.6667%;
           transform: scale(1.5);
           transform-origin: left top;
         }
 
-        .thumbs-bottom .camera-thumbnail:hover,
-        .thumbs-bottom .camera-thumbnail:focus-within {
+        .thumbs-bottom .camera-thumbnail:hover .thumbnail-content,
+        .thumbs-bottom .camera-thumbnail:focus-within .thumbnail-content {
           transform-origin: left bottom;
-        }
-
-        .thumbs-top .camera-thumbnail:last-child:hover,
-        .thumbs-top .camera-thumbnail:last-child:focus-within {
-          transform-origin: right top;
-        }
-
-        .thumbs-bottom .camera-thumbnail:last-child:hover,
-        .thumbs-bottom .camera-thumbnail:last-child:focus-within {
-          transform-origin: right bottom;
         }
 
         .thumbs-top .camera-thumbnail:hover .thumb > img,
