@@ -324,7 +324,7 @@ class SurveillanceCard extends LitElement {
     clickEvent.stopPropagation();
     this._isLongClick = false;
     if (isLongClick) {
-      await this._moreInfo(lightEntity);
+      this._moreInfo(lightEntity);
     } else {
       await this.hass.callService("light", "toggle", { entity_id: lightEntity });
     }
@@ -333,10 +333,13 @@ class SurveillanceCard extends LitElement {
   /**
    * Open the more-info view for a Home Assistant entity.
    * @param {string} entityId Entity ID to show more-info for.
-   * @returns {Promise<void>}
    */
-  async _moreInfo(entityId) {
-    window.open(`/frontend/state-entity?entity_id=${entityId}`, "_blank");
+  _moreInfo(entityId) {
+    this.dispatchEvent(new CustomEvent("hass-more-info", {
+      detail: { entityId },
+      bubbles: true,
+      composed: true,
+    }));
   }
 
   /**
