@@ -53,28 +53,30 @@ class SurveillanceCard extends LitElement {
                 : undefined;
 
               return html`
-                <div class="${thumbClass}" @click="${() => this._updateSelectedCamera(camera)}">
-                  <img src="${camera.url}" alt="${camera.name}" />
-                  ${this.showLightSwitch && lightState ? html`
-                    <button
-                      class="light-switch ${lightState.state === "on" ? "on" : ""}"
-                      type="button"
-                      aria-label="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
-                      title="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
-                      @pointerdown="${(e) => { this._pointerDownTime = e.timeStamp; }}"
-                      @pointerup="${(e) => {
-                        const duration = e.timeStamp - (this._pointerDownTime || e.timeStamp);
-                        this._isLongClick = duration > 500;
-                      }}"
-                      @click="${(clickEvent) => this._toggleLight(clickEvent, camera.lightEntity, this._isLongClick)}"
-                    >
-                      <ha-icon icon="mdi:lightbulb"></ha-icon>
-                    </button>
-                  ` : ""}
-                </div>
-                <div class="toolbar ${showToolbarClass} ${screenSizeClass}" >
-                  <a target="_blank" class="snapshot" href="${camera.url}" download="${camera.name.replace(' ','_')+"_"+ new Date().toISOString()+".jpg"}"></a>
-                  <a class="record" @click="${(clickEvent) => this._recordSequence(clickEvent)}"></a>
+                <div class="camera-thumbnail">
+                  <div class="${thumbClass}" @click="${() => this._updateSelectedCamera(camera)}">
+                    <img src="${camera.url}" alt="${camera.name}" />
+                    ${this.showLightSwitch && lightState ? html`
+                      <button
+                        class="light-switch ${lightState.state === "on" ? "on" : ""}"
+                        type="button"
+                        aria-label="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
+                        title="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
+                        @pointerdown="${(e) => { this._pointerDownTime = e.timeStamp; }}"
+                        @pointerup="${(e) => {
+                          const duration = e.timeStamp - (this._pointerDownTime || e.timeStamp);
+                          this._isLongClick = duration > 500;
+                        }}"
+                        @click="${(clickEvent) => this._toggleLight(clickEvent, camera.lightEntity, this._isLongClick)}"
+                      >
+                        <ha-icon icon="mdi:lightbulb"></ha-icon>
+                      </button>
+                    ` : ""}
+                  </div>
+                  <div class="toolbar ${showToolbarClass} ${screenSizeClass}" >
+                    <a target="_blank" class="snapshot" href="${camera.url}" download="${camera.name.replace(' ','_')+"_"+ new Date().toISOString()+".jpg"}" aria-label="Download snapshot"></a>
+                    <button type="button" class="record" aria-label="Record snapshots" @click="${(clickEvent) => this._recordSequence(clickEvent)}"></button>
+                  </div>
                 </div>
               `;
             })}
@@ -450,16 +452,48 @@ class SurveillanceCard extends LitElement {
         display: none;
       }
 
+      .camera-thumbnail {
+        width: calc(66.6667% - 6px);
+        margin: 0 auto;
+      }
+
+      @media (hover: hover) {
+        .camera-thumbnail:hover,
+        .camera-thumbnail:focus-within {
+          width: calc(100% - 9px);
+        }
+
+        .camera-thumbnail:hover .thumb > img,
+        .camera-thumbnail:focus-within .thumb > img {
+          min-height: 91px;
+        }
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .camera-thumbnail:not(:hover):not(:focus-within) .toolbar,
+        .camera-thumbnail:not(:hover):not(:focus-within) .light-switch {
+          opacity: 0;
+          pointer-events: none;
+        }
+      }
+
+      @media (any-pointer: coarse) {
+        .camera-thumbnail:not(:hover):not(:focus-within) .toolbar,
+        .camera-thumbnail:not(:hover):not(:focus-within) .light-switch {
+          opacity: 1;
+          pointer-events: auto;
+        }
+      }
+
       .thumb > img {
         width: 100%;
         height: auto;
-        min-height: 22px;
+        min-height: 60.6667px;
         border: 1px solid var(--primary-color);
-        min-height:91px;
       }
 
       .thumb {
-        width: calc(100% - 9px);
+        width: 100%;
         padding: 2px 4px;
         position: relative;
       }
