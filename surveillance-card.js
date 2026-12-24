@@ -606,7 +606,7 @@ class SurveillanceCard extends LitElement {
         width: 100%;
         height: auto;
         min-height: 60.6667px;
-        border: 1px solid var(--primary-color);
+        border: 0;
       }
 
       .thumb {
@@ -641,12 +641,11 @@ class SurveillanceCard extends LitElement {
       }
 
       .thumb.motion > img {
-        border-color: var(--accent-color);
+        border: 1px solid var(--primary-color);
       }
 
       .thumb.selected img {
-        border-color: var(--accent-color);
-        box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        border: 1px solid var(--accent-color);
       }
 
       img {
@@ -740,7 +739,7 @@ class SurveillanceCard extends LitElement {
       }
 
       .recording img{
-        border: 3px solid var(--primary-color);
+        border: 3px solid red;
       }
 
       .hidden{
