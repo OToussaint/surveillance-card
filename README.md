@@ -29,7 +29,7 @@ Surveillance Card is a custom component for lovelace to be used as a panel for v
 
 ### Visual Editor
 
-The card can be configured from Home Assistant's visual editor. Add cameras with the camera entity picker, and optionally enter one or more motion entity IDs separated by commas. You can also select a light entity for each camera; the global **Show light switch** option controls whether available light toggles appear on thumbnails. A toggle is only shown when that camera has a valid light entity. Click it to toggle the light, or press and hold for more than 500 ms to open its more-info dialog.
+The card can be configured from Home Assistant's visual editor. Add cameras with the camera entity picker, and optionally select one or more motion entities using Home Assistant's entity selector. You can also select a light entity for each camera; the global **Show light switch** option controls whether available light toggles appear on thumbnails. A toggle is only shown when that camera has a valid light entity. Click it to toggle the light, or press and hold for more than 500 ms to open its more-info dialog.
 
 Camera thumbnails are displayed at two-thirds size and return to their standard size on hover or keyboard focus, overlaying the main view temporarily and shifting following thumbnails to make room. When thumbnails overflow, scroll using touch or the keyboard; use the mouse wheel for vertical thumbnails or Shift and the mouse wheel for horizontal thumbnails. The scrollbar is hidden. On devices without touch input, the light and capture controls appear on hover or keyboard focus; they remain visible on touch devices.
 
@@ -40,7 +40,7 @@ Each entry in the camera list takes the following options
 | Name | Type | Description | Default
 | ---- | ---- | ----------- | -------
 | entity | string or array | Camera entity_id | **Required**
-| motion_entity | string | entity_id of a binary sensor to use for motion detection (_uses state=='on' as motion detected_) | none
+| motion_entity | string or list | Entity ID or list of entity IDs to use for motion detection (_uses state=='on' as motion detected_) | none
 | light_entity | string | Light entity_id to toggle from the camera thumbnail | none
 
 ---
@@ -118,9 +118,3 @@ views:
             - binary_sensor.back_yard_gate
 
 ```
-
-## Thanks
-
-Thanks to all the people who have contributed!
-
-[![contributors](https://contributors-img.web.app/image?repo=custom-cards/surveillance-card)](https://github.com/custom-cards/surveillance-card/graphs/contributors)

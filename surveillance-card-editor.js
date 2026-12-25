@@ -94,14 +94,13 @@ class SurveillanceCardEditor extends LitElement {
                 @value-changed=${(event) => this._updateCamera(index, "light_entity", event.detail.value)}
               ></ha-entity-picker>
             </label>
-            <label>
-              Motion entities (optional, comma-separated)
-              <input
-                type="text"
-                .value=${this._motionEntitiesValue(camera.motion_entity)}
-                @change=${(event) => this._updateMotionEntities(index, event.target.value)}
-              />
-            </label>
+            <ha-form
+              .hass=${this.hass}
+              .data=${{ motion_entity: this._motionEntitiesValue(camera.motion_entity) }}
+              .schema=${this._motionSchema}
+              .computeLabel=${this._computeMotionLabel}
+              @value-changed=${(event) => this._updateMotionEntities(index, event)}
+            ></ha-form>
             <button type="button" @click=${() => this._removeCamera(index)}>Remove camera</button>
           </div>
         `)}
@@ -148,6 +147,14 @@ class SurveillanceCardEditor extends LitElement {
     ];
   }
 
+  get _motionSchema() {
+    return [{ name: "motion_entity", selector: { entity: { multiple: true } } }];
+  }
+
+  get _computeMotionLabel() {
+    return () => "Motion entities (optional)";
+  }
+
   /**
    * Return human-readable labels for the options form.
    * @returns {Function} Label resolver used by ha-form.
@@ -190,23 +197,24 @@ class SurveillanceCardEditor extends LitElement {
   }
 
   /**
-   * Parse comma-separated motion entity IDs into the supported config shape.
+   * Store selected motion entities in the supported config shape.
    * @param {number} index Index of the camera to update.
-   * @param {string} value Text entered in the motion entities field.
+   * @param {CustomEvent} event Change event emitted by ha-form.
    */
-  _updateMotionEntities(index, value) {
-    const entities = value.split(",").map((entity) => entity.trim()).filter(Boolean);
+  _updateMotionEntities(index, event) {
+    event.stopPropagation();
+    const entities = event.detail.value.motion_entity || [];
     const motionEntity = entities.length > 1 ? entities : entities[0] || undefined;
     this._updateCamera(index, "motion_entity", motionEntity);
   }
 
   /**
-   * Format a motion entity value for display in the editor input.
-   * @param {string|string[]} value One motion entity or a list of entities.
-   * @returns {string} Comma-separated entity IDs.
+   * Normalize a motion entity value for the multiple-entity selector.
+   * @param {string|string[]|undefined} value One motion entity or a list of entities.
+   * @returns {string[]} Selected entity IDs.
    */
   _motionEntitiesValue(value) {
-    return Array.isArray(value) ? value.join(", ") : value || "";
+    return Array.isArray(value) ? value : value ? [value] : [];
   }
 
   /**
@@ -258,13 +266,6 @@ class SurveillanceCardEditor extends LitElement {
       label {
         display: grid;
         gap: 4px;
-      }
-
-      input {
-        box-sizing: border-box;
-        font: inherit;
-        padding: 8px;
-        width: 100%;
       }
 
       button {
