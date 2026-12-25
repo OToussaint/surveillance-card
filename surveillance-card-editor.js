@@ -13,6 +13,7 @@ class SurveillanceCardEditor extends LitElement {
     return {
       hass: { type: Object },
       _config: { type: Object },
+      _selectedCameraIndex: { type: Number },
     };
   }
 
@@ -22,6 +23,7 @@ class SurveillanceCardEditor extends LitElement {
   constructor() {
     super();
     this._config = { cameras: [] };
+    this._selectedCameraIndex = 0;
     this._valueChanged = this._valueChanged.bind(this);
     this._addCamera = this._addCamera.bind(this);
   }
@@ -54,6 +56,7 @@ class SurveillanceCardEditor extends LitElement {
         return cameraConfig;
       }),
     };
+    this._selectedCameraIndex = Math.min(this._selectedCameraIndex, Math.max(0, this._config.cameras.length - 1));
   }
 
   /**
@@ -64,6 +67,10 @@ class SurveillanceCardEditor extends LitElement {
     if (!this._config) {
       return html``;
     }
+
+    const cameras = this._config.cameras;
+    const selected = this._selectedCameraIndex;
+    const camera = cameras[selected];
 
     return html`
       <ha-form
@@ -76,14 +83,51 @@ class SurveillanceCardEditor extends LitElement {
 
       <div class="cameras">
         <h3>Cameras</h3>
-        ${this._config.cameras.map((camera, index) => html`
-          <div class="camera">
+        <div class="camera-toolbar">
+          <div class="camera-tabs" role="tablist" aria-label="Cameras">
+            ${cameras.map((item, index) => html`
+              <button
+                type="button"
+                role="tab"
+                id="${`camera-tab-${index}`}"
+                aria-controls="camera-panel"
+                aria-selected="${index === selected}"
+                aria-label="${`Camera ${index + 1}${item.entity ? `: ${item.entity}` : ""}`}"
+                tabindex="${index === selected ? 0 : -1}"
+                @click=${() => { this._selectedCameraIndex = index; }}
+                @keydown=${(event) => this._handleCameraTabKeydown(event, index)}
+              >${index + 1}</button>
+            `)}
+          </div>
+          <ha-icon-button
+            .label=${"Add camera"}
+            @click=${this._addCamera}
+          ><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
+        </div>
+        ${camera ? html`
+          <div class="camera" id="camera-panel" role="tabpanel" aria-labelledby="${`camera-tab-${selected}`}">
+            <div class="camera-actions">
+              <ha-icon-button
+                .label=${"Move camera left"}
+                .disabled=${selected === 0}
+                @click=${() => this._moveCamera(-1)}
+              ><ha-icon icon="mdi:arrow-left"></ha-icon></ha-icon-button>
+              <ha-icon-button
+                .label=${"Move camera right"}
+                .disabled=${selected === cameras.length - 1}
+                @click=${() => this._moveCamera(1)}
+              ><ha-icon icon="mdi:arrow-right"></ha-icon></ha-icon-button>
+              <ha-icon-button
+                .label=${"Remove camera"}
+                @click=${() => this._removeCamera(selected)}
+              ><ha-icon icon="mdi:delete"></ha-icon></ha-icon-button>
+            </div>
             <ha-entity-picker
               .hass=${this.hass}
               .value=${camera.entity || ""}
               .includeDomains=${["camera"]}
               allow-custom-entity
-              @value-changed=${(event) => this._updateCamera(index, "entity", event.detail.value)}
+              @value-changed=${(event) => this._updateCamera(selected, "entity", event.detail.value)}
             ></ha-entity-picker>
             <label>
               Light entity (optional)
@@ -91,7 +135,7 @@ class SurveillanceCardEditor extends LitElement {
                 .hass=${this.hass}
                 .value=${camera.light_entity || ""}
                 .includeDomains=${["light"]}
-                @value-changed=${(event) => this._updateCamera(index, "light_entity", event.detail.value)}
+                @value-changed=${(event) => this._updateCamera(selected, "light_entity", event.detail.value)}
               ></ha-entity-picker>
             </label>
             <ha-form
@@ -99,12 +143,10 @@ class SurveillanceCardEditor extends LitElement {
               .data=${{ motion_entity: this._motionEntitiesValue(camera.motion_entity) }}
               .schema=${this._motionSchema}
               .computeLabel=${this._computeMotionLabel}
-              @value-changed=${(event) => this._updateMotionEntities(index, event)}
+              @value-changed=${(event) => this._updateMotionEntities(selected, event)}
             ></ha-form>
-            <button type="button" @click=${() => this._removeCamera(index)}>Remove camera</button>
           </div>
-        `)}
-        <button type="button" @click=${this._addCamera}>Add camera</button>
+        ` : ""}
       </div>
     `;
   }
@@ -221,6 +263,7 @@ class SurveillanceCardEditor extends LitElement {
    * Append a blank camera row to the configuration.
    */
   _addCamera() {
+    this._selectedCameraIndex = this._config.cameras.length;
     this._configChanged({
       ...this._config,
       cameras: [...this._config.cameras, { entity: "" }],
@@ -232,9 +275,54 @@ class SurveillanceCardEditor extends LitElement {
    * @param {number} index Index of the camera to remove.
    */
   _removeCamera(index) {
+    this._selectedCameraIndex = Math.min(index, Math.max(0, this._config.cameras.length - 2));
     this._configChanged({
       ...this._config,
       cameras: this._config.cameras.filter((_, cameraIndex) => cameraIndex !== index),
+    });
+  }
+
+  /**
+   * Move the selected camera and keep it selected.
+   * @param {number} offset Position change, either -1 or 1.
+   */
+  _moveCamera(offset) {
+    const source = this._selectedCameraIndex;
+    const target = source + offset;
+    if (target < 0 || target >= this._config.cameras.length) {
+      return;
+    }
+
+    const cameras = [...this._config.cameras];
+    const [camera] = cameras.splice(source, 1);
+    cameras.splice(target, 0, camera);
+    this._selectedCameraIndex = target;
+    this._configChanged({ ...this._config, cameras });
+  }
+
+  /**
+   * Support keyboard navigation between camera tabs.
+   * @param {KeyboardEvent} event Keyboard event on a camera tab.
+   * @param {number} index Index of the focused tab.
+   */
+  _handleCameraTabKeydown(event, index) {
+    const count = this._config.cameras.length;
+    let target;
+    if (event.key === "ArrowRight") {
+      target = (index + 1) % count;
+    } else if (event.key === "ArrowLeft") {
+      target = (index + count - 1) % count;
+    } else if (event.key === "Home") {
+      target = 0;
+    } else if (event.key === "End") {
+      target = count - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    this._selectedCameraIndex = target;
+    this.updateComplete.then(() => {
+      this.shadowRoot.querySelectorAll('[role="tab"]')[target]?.focus();
     });
   }
 
@@ -257,10 +345,51 @@ class SurveillanceCardEditor extends LitElement {
    */
   static get styles() {
     return css`
+      .camera-toolbar {
+        display: flex;
+        align-items: center;
+      }
+
+      .camera-tabs {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        overflow-x: auto;
+        border-bottom: 1px solid var(--divider-color);
+      }
+
+      .camera-tabs button {
+        flex: 0 0 auto;
+        min-width: 48px;
+        padding: 12px 16px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        color: var(--secondary-text-color);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .camera-tabs button[aria-selected="true"] {
+        border-bottom-color: var(--primary-color);
+        color: var(--primary-color);
+      }
+
+      .camera-tabs button:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+      }
+
       .camera {
         display: grid;
         gap: 8px;
-        margin: 12px 0;
+        border: 1px solid var(--divider-color);
+        padding: 12px;
+      }
+
+      .camera-actions {
+        display: flex;
+        justify-content: flex-end;
       }
 
       label {
@@ -268,9 +397,6 @@ class SurveillanceCardEditor extends LitElement {
         gap: 4px;
       }
 
-      button {
-        justify-self: start;
-      }
     `;
   }
 }

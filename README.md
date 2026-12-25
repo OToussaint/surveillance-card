@@ -29,7 +29,7 @@ Surveillance Card is a custom component for lovelace to be used as a panel for v
 
 ### Visual Editor
 
-The card can be configured from Home Assistant's visual editor. Add cameras with the camera entity picker, and optionally select one or more motion entities using Home Assistant's entity selector. You can also select a light entity for each camera; the global **Show light switch** option controls whether available light toggles appear on thumbnails. A toggle is only shown when that camera has a valid light entity. Click it to toggle the light, or press and hold for more than 500 ms to open its more-info dialog.
+The card can be configured from Home Assistant's visual editor. Use the camera tabs and controls to add, select, reorder, or remove cameras. Select each camera entity and optionally select one or more motion entities using Home Assistant's entity selector. You can also select a light entity for each camera; the global **Show light switch** option controls whether available light toggles appear on thumbnails. A toggle is only shown when that camera has a valid light entity. Click it to toggle the light, or press and hold for more than 500 ms to open its more-info dialog.
 
 Camera thumbnails are displayed at two-thirds size and return to their standard size on hover or keyboard focus, overlaying the main view temporarily and shifting following thumbnails to make room. When thumbnails overflow, scroll using touch or the keyboard; use the mouse wheel for vertical thumbnails or Shift and the mouse wheel for horizontal thumbnails. The scrollbar is hidden. On devices without touch input, the light and capture controls appear on hover or keyboard focus; they remain visible on touch devices.
 
