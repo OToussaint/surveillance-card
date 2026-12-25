@@ -91,7 +91,7 @@ Motion entities do not have to be motion sensors: any entity whose `on` state sh
 
 Select a thumbnail to change the main view. Thumbnails expand when hovered or when one of their controls receives keyboard focus. When thumbnails overflow, scroll the thumbnail area using touch, the keyboard, or the mouse wheel; horizontal scrolling can also use Shift and the mouse wheel.
 
-When enabled, a light control appears on thumbnails with an available configured light. Click it to toggle the light, or press and hold for more than 500 ms to open the light's more-info dialog. On devices without touch input, the light and capture controls appear on hover or keyboard focus; they remain visible on touch devices.
+Available light and capture controls appear in a shaded bar at the bottom of each thumbnail. When enabled, a light control appears on thumbnails with an available configured light. Click it to toggle the light, or press and hold for more than 500 ms to open the light's more-info dialog. On devices without touch input, the bar appears on hover or keyboard focus; it remains visible on touch devices.
 
 ### Snapshots
 

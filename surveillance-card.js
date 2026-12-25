@@ -33,14 +33,7 @@ class SurveillanceCard extends LitElement {
       return html`<div class="loading">Loading Cameras...</div>`;
     }
 
-    const screenWidth = (window.innerWidth > 0) ? window.innerWidth : screen.width;
-    let screenSizeClass = "";
-
-    if (screenWidth<520) screenSizeClass = "tinyScreen";
-    else if(screenWidth<1000) screenSizeClass = "smallScreen";
-
-    // Capture functionality not available in HA iOS and Android apps
-    const showToolbarClass = ( !this.isMobileApp && this.showCaptureButtons ) ? "" : "hidden";
+    const showCaptureControls = !this.isMobileApp && this.showCaptureButtons;
 
     return html`
       <div class="container thumbs-${this.thumbPosition}"
@@ -54,32 +47,37 @@ class SurveillanceCard extends LitElement {
               const lightState = camera.lightEntity?.startsWith("light.")
                 ? this.hass?.states?.[camera.lightEntity]
                 : undefined;
+              const showLightControl = this.showLightSwitch && lightState;
 
               return html`
                 <div class="camera-thumbnail">
                   <div class="thumbnail-content">
                     <div class="${thumbClass}" @click="${() => this._updateSelectedCamera(camera)}">
                       <img src="${camera.url}" alt="${camera.name}" />
-                      ${this.showLightSwitch && lightState ? html`
-                        <button
-                          class="light-switch ${lightState.state === "on" ? "on" : ""}"
-                          type="button"
-                          aria-label="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
-                          title="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
-                          @pointerdown="${(e) => { this._pointerDownTime = e.timeStamp; }}"
-                          @pointerup="${(e) => {
-                            const duration = e.timeStamp - (this._pointerDownTime || e.timeStamp);
-                            this._isLongClick = duration > 500;
-                          }}"
-                          @click="${(clickEvent) => this._toggleLight(clickEvent, camera.lightEntity, this._isLongClick)}"
-                        >
-                          <ha-icon icon="mdi:lightbulb"></ha-icon>
-                        </button>
+                      ${showCaptureControls || showLightControl ? html`
+                        <div class="toolbar" @click="${(event) => event.stopPropagation()}">
+                          ${showCaptureControls ? html`
+                            <a target="_blank" class="snapshot" href="${camera.url}" download="${camera.name.replace(' ','_')+"_"+ new Date().toISOString()+".jpg"}" aria-label="Download snapshot"><ha-icon icon="mdi:camera" aria-hidden="true"></ha-icon></a>
+                            <button type="button" class="record" aria-label="Record snapshots" @click="${(clickEvent) => this._recordSequence(clickEvent)}"><ha-icon icon="mdi:video" aria-hidden="true"></ha-icon></button>
+                          ` : ""}
+                          ${showLightControl ? html`
+                            <button
+                              class="light-switch ${lightState.state === "on" ? "on" : ""}"
+                              type="button"
+                              aria-label="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
+                              title="${lightState.state === "on" ? "Turn off light" : "Turn on light"}"
+                              @pointerdown="${(e) => { this._pointerDownTime = e.timeStamp; }}"
+                              @pointerup="${(e) => {
+                                const duration = e.timeStamp - (this._pointerDownTime || e.timeStamp);
+                                this._isLongClick = duration > 500;
+                              }}"
+                              @click="${(clickEvent) => this._toggleLight(clickEvent, camera.lightEntity, this._isLongClick)}"
+                            >
+                              <ha-icon icon="mdi:lightbulb" aria-hidden="true"></ha-icon>
+                            </button>
+                          ` : ""}
+                        </div>
                       ` : ""}
-                    </div>
-                    <div class="toolbar ${showToolbarClass} ${screenSizeClass}" >
-                      <a target="_blank" class="snapshot" href="${camera.url}" download="${camera.name.replace(' ','_')+"_"+ new Date().toISOString()+".jpg"}" aria-label="Download snapshot"><ha-icon icon="mdi:camera" aria-hidden="true"></ha-icon></a>
-                      <button type="button" class="record" aria-label="Record snapshots" @click="${(clickEvent) => this._recordSequence(clickEvent)}"><ha-icon icon="mdi:video" aria-hidden="true"></ha-icon></button>
                     </div>
                   </div>
                 </div>
@@ -384,7 +382,7 @@ class SurveillanceCard extends LitElement {
    */
   _recordSequence(clickEvent){
     let currentThumbSnapshotBtn = clickEvent.currentTarget.previousElementSibling;
-    let cameraThumbContainer = clickEvent.currentTarget.parentElement.previousElementSibling;
+    let cameraThumbContainer = clickEvent.currentTarget.closest(".thumb");
 
     let totalSnapshots = this.recordingDuration/(this.thumbInterval/1000);
     let snapshotCount = 1;
@@ -584,19 +582,28 @@ class SurveillanceCard extends LitElement {
         .thumbs-bottom .camera-thumbnail:focus-within .thumb > img {
           min-height: 60.6667px;
         }
+
+        /* Counter the thumbnail scale so the bar remains 48px tall. */
+        .thumbs-top .camera-thumbnail:hover .toolbar,
+        .thumbs-top .camera-thumbnail:focus-within .toolbar,
+        .thumbs-bottom .camera-thumbnail:hover .toolbar,
+        .thumbs-bottom .camera-thumbnail:focus-within .toolbar {
+          width: calc(150% - 12px - var(--thumb-border-width) - var(--thumb-border-width) - var(--thumb-border-width));
+          right: auto;
+          transform: scale(0.666667);
+          transform-origin: left bottom;
+        }
       }
 
       @media (hover: hover) and (pointer: fine) {
-        .camera-thumbnail:not(:hover):not(:focus-within) .toolbar,
-        .camera-thumbnail:not(:hover):not(:focus-within) .light-switch {
+        .camera-thumbnail:not(:hover):not(:focus-within) .toolbar {
           opacity: 0;
           pointer-events: none;
         }
       }
 
       @media (any-pointer: coarse) {
-        .camera-thumbnail:not(:hover):not(:focus-within) .toolbar,
-        .camera-thumbnail:not(:hover):not(:focus-within) .light-switch {
+        .camera-thumbnail:not(:hover):not(:focus-within) .toolbar {
           opacity: 1;
           pointer-events: auto;
         }
@@ -610,34 +617,18 @@ class SurveillanceCard extends LitElement {
       }
 
       .thumb {
+        --thumb-border-width: 0px;
         width: 100%;
         padding: 2px 4px;
         position: relative;
       }
 
-      .light-switch {
-        position: absolute;
-        top: 16px;
-        right: 16px;
-        display: grid;
-        place-items: center;
-        width: 36px;
-        height: 36px;
-        padding: 0;
-        color: var(--secondary-text-color);
-        background: var(--ha-card-background, var(--card-background-color));
-        border: 0;
-        border-radius: 50%;
-        box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0, 0, 0, 0.3));
-        cursor: pointer;
+      .thumb.motion, .thumb.selected {
+        --thumb-border-width: 1px;
       }
 
-      .light-switch.on {
-        color: var(--state-light-active-color, var(--warning-color));
-      }
-
-      .light-switch ha-icon {
-        --mdc-icon-size: 22px;
+      .thumb.recording:not(.motion):not(.selected) {
+        --thumb-border-width: 3px;
       }
 
       .thumb.motion > img {
@@ -674,66 +665,62 @@ class SurveillanceCard extends LitElement {
         margin-top: 3rem;
       }
 
-      .toolbar{
-        overflow: hidden;
-        position: relative;
-        left: 50%;
-        margin-left: -65px;
-        width: 132px;
-        height: 62px;
-        bottom: 78px;
-        margin-bottom: -62px;
-        transform: translateY(14px);
+      .toolbar {
+        position: absolute;
+        left: calc(4px + var(--thumb-border-width));
+        right: calc(4px + var(--thumb-border-width));
+        bottom: calc(2px + var(--thumb-border-width));
+        height: 48px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) min(36px, 25%) min(36px, 25%) minmax(0, 1fr);
+        align-items: center;
+        color: var(--ha-picture-card-text-color, white);
+        background: var(--ha-picture-card-background-color, rgba(0, 0, 0, 0.3));
       }
 
-      .toolbar.smallScreen{
-        bottom: 30px;
-        width: auto;
-        left: auto;
-        margin: 0px 0px -30px;
-      }
-
-      .toolbar.tinyScreen{
-        bottom: 0;
-        height: 150px;
-        width: auto;
-        margin: 6px 0;
-        left:0;
-      }
-
-      .snapshot, .record{
-        width: 36px;
-        height: 36px;
-        display: inline-flex;
+      .toolbar a, .toolbar button {
+        display: flex;
         align-items: center;
         justify-content: center;
-        vertical-align: middle;
+        width: 100%;
+        max-width: 36px;
+        height: 36px;
         padding: 0;
-        color: #fff;
+        color: inherit;
         --mdc-icon-size: 22px;
-        opacity: 0.8;
-        background-color: rgb(51, 51, 51);
-        border-radius:50%;
-        cursor:pointer;
-        border: 1px solid var(--primary-color);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
       }
 
-      .snapshot{
-        margin-right:4px;
+      .toolbar ha-icon {
+        max-width: 100%;
       }
 
-      .smallScreen .record, .smallScreen .snapshot{
-        width:36px;
-        height:36px;
-        opacity: 1;
+      .toolbar a:focus-visible, .toolbar button:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+      }
+
+      .snapshot {
+        grid-column: 2;
+      }
+
+      .record {
+        grid-column: 3;
+      }
+
+      .light-switch {
+        grid-column: 4;
+        justify-self: end;
+      }
+
+      .light-switch.on {
+        color: var(--state-light-active-color, var(--warning-color));
       }
 
       .recording img{
         border: 3px solid red;
-      }
-
-      .hidden{
-        display:none;
       }
 
     `;
