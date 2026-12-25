@@ -141,6 +141,7 @@ class SurveillanceCardEditor extends LitElement {
         ` : ""}
       </div>
 
+      <h3>General settings</h3>
       <ha-form
         .hass=${this.hass}
         .data=${this._config}
