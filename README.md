@@ -1,120 +1,104 @@
 # Surveillance Card
 
-Surveillance Card is a custom component for lovelace to be used as a panel for viewing security cameras. It shows all of the cameras on the left, and shows a big one with motion on the right.
+A Home Assistant dashboard card for monitoring multiple cameras. View camera thumbnails alongside a larger selected view, switch automatically on motion, and optionally control associated lights.
 
-![GitHub release (latest by date)](https://img.shields.io/github/v/release/custom-cards/surveillance-card?color=green&display_name=tag&style=for-the-badge)
-![Apache 2.0](https://img.shields.io/github/license/custom-cards/surveillance-card?color=blue&style=for-the-badge)
-![hacs_badge](https://img.shields.io/badge/HACS-Default-blue.svg?style=for-the-badge)
+![Latest release](https://img.shields.io/github/v/release/OToussaint/surveillance-card?color=green&display_name=tag&style=for-the-badge)
+![License](https://img.shields.io/github/license/OToussaint/surveillance-card?color=blue&style=for-the-badge)
 
-![Screenshot](/surveillancecard.png)
+![Surveillance Card screenshot](surveillancecard.png)
 
----
+## Features
 
-## Configuration Parameters
-
-| Name | Type | Description | Default
-| ---- | ---- | ----------- | -------
-| type | string | `custom:surveillance-card` | **Required**
-| cameras | list | _See camera section below_ | **Required**
-| thumb_interval | number | Update interval for thumbnails in seconds (_min_ 0.5) | 10
-| update_interval | number | Update interval for main image in seconds (_min_ 0.5) | 1
-| focus_interval | number | Update interval for automatic transition to next camera in seconds (_min_ 10) | 0
-| show_capture_buttons | boolean | Show screenshot and record buttons | true
-| show_light_switch | boolean | Show a light toggle on thumbnails for cameras with a configured light entity | false
-| recording_duration | number | Number of seconds to record after clicking record button (_min_ 0.5) | 10
-| focus_motion | boolean | Switch to camera when motion detected | true
-| camera_view | string | “live” will show the live view if  the `stream` integration is enabled. | ""
-| thumb_position | string | Position of the thumbnails (left, right, top, bottom, none) | left
-| muted | boolean | Enable to mute the audio from the cameras | false
-
-### Visual Editor
-
-The card can be configured from Home Assistant's visual editor. Use the camera tabs and controls to add, select, reorder, or remove cameras. Select each camera entity and optionally select one or more motion entities using Home Assistant's entity selector. You can also select a light entity for each camera; the global **Show light switch** option controls whether available light toggles appear on thumbnails. A toggle is only shown when that camera has a valid light entity. Click it to toggle the light, or press and hold for more than 500 ms to open its more-info dialog.
-
-Camera thumbnails are displayed at two-thirds size and return to their standard size on hover or keyboard focus, overlaying the main view temporarily and shifting following thumbnails to make room. When thumbnails overflow, scroll using touch or the keyboard; use the mouse wheel for vertical thumbnails or Shift and the mouse wheel for horizontal thumbnails. The scrollbar is hidden. On devices without touch input, the light and capture controls appear on hover or keyboard focus; they remain visible on touch devices.
-
-### Camera Parameters
-
-Each entry in the camera list takes the following options
-
-| Name | Type | Description | Default
-| ---- | ---- | ----------- | -------
-| entity | string or array | Camera entity_id | **Required**
-| motion_entity | string or list | Entity ID or list of entity IDs to use for motion detection (_uses state=='on' as motion detected_) | none
-| light_entity | string | Light entity_id to toggle from the camera thumbnail | none
-
----
+- Display camera thumbnails on any side of the main view, or hide them.
+- Show an image or a live stream for the selected camera.
+- Switch to a camera when one of its configured motion entities turns on.
+- Rotate automatically between cameras at a configurable interval.
+- Control an associated light from a camera thumbnail.
+- Download a snapshot or a sequence of snapshots.
+- Configure cameras and settings with Home Assistant's visual editor or YAML.
 
 <!-- ha-marketplace:exclude-start -->
 
-## Install Using HACS
+## Installation
 
-### Simple Install (Requires Core 2022.8 or newer)
+### Using Marketplace (2026.11+) or HACS (Recommended) ⭐
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://img.shields.io/badge/HACS-Install-blue?style=for-the-badge)](https://my.home-assistant.io/redirect/hacs_repository/?owner=custom-cards&repository=surveillance-card)
+1. Open **Marketplace** (_Settings > Marketplace_) or **HACS** in Home Assistant
+2. Add `https://github.com/OToussaint/surveillance-card` as a dashboard repository.
+3. Find and download **Surveillance Card** in HACS.
+4. Reload your browser when prompted.
 
-### Manually Install through HACS
-
-1. Make sure you have the latest version of HACS installed. [HACS install guide](https://hacs.xyz/docs/setup/prerequisites)
-2. Log in as an Admin and go to HACS > Frontend > Explore and Download Repositories > Search for "surveillance-card" and select it from the list
-3. Click download on the bottom right
-4. Reload your browser when prompted
-
-### Add Card To Dashboard
-
-> **Note** For the page you create, make sure to set the View Type to "Panel (1 card)"
-
-1. Create a new dashboard or select the dashboard you wish to use (must be a UI configured dashboard, use 3b for YAML)
-2. Click the menu button (top right 3 dots) and select edit
-3. Add a "Manual Card" to your screen
-4. Fill out options like the example below
-
-```yaml
-type: custom:surveillance-card
-thumb_interval: 15
-update_interval: 2
-recording_duration: 10
-show_capture_buttons: true
-camera_view: ""
-cameras:
-  - entity: camera.front_porch
-    motion_entity: binary_sensor.front_porch_motion
-  - entity: camera.back_yard
-    motion_entity: binary_sensor.back_yard_motion
-```
-
----
+If the card is not available in the card picker, add `/hacsfiles/surveillance-card/surveillance-card.js` as a JavaScript module under **Settings > Dashboards > Resources**, then reload the browser.
 
 <!-- ha-marketplace:exclude-end -->
 
-## Saving Snapshots from Cameras
+## Add the card
 
-Clicking on the _camera button_ will save a single snapshot from that camera.
+Add **Surveillance Card** to a dashboard from the card picker, then configure it using the visual editor. A panel view is recommended for the full-size camera layout.
 
-Clicking the _record button_ will grab as many images as it can (based on the update intervals) for the set `recording_duration`
-
-Note: This functionality is not available in native app versions (iOS & Android) and depends on the browser/device's ability to download image files.
-
-## Motion entities
-
-Cameras can automatically be set to foccussed when motion is detected from the associated motion entities.
-
-`motion_entity` can either be a single entity ID or a list of multiple entity IDs.
-
-Note: The entities don't necessarily need to be motion sensors, they just need to be a binary sensor that is triggered when in the "on" state. E.g. a door sensor could also be used.
+Alternatively, add a manual card with YAML:
 
 ```yaml
-views:
-  - title: Surveillance
-    icon: mdi:cctv
-    cards:
-      - type: custom:surveillance-card
-        cameras:
-          - entity: camera.front_porch
-            motion_entity: binary_sensor.front_porch_motion
-          - entity: camera.back_yard
-            motion_entity:
-            - binary_sensor.back_yard_motion
-            - binary_sensor.back_yard_gate
-
+type: custom:surveillance-card
+thumb_position: left
+show_light_switch: true
+cameras:
+  - entity: camera.front_porch
+    motion_entity: binary_sensor.front_porch_motion
+    light_entity: light.front_porch
+  - entity: camera.back_yard
+    motion_entity:
+      - binary_sensor.back_yard_motion
+      - binary_sensor.back_yard_gate
 ```
+
+In the visual editor, use the camera tabs to add, select, reorder, and remove cameras. Each camera can have an optional light and multiple motion entities. General settings are listed below the camera editor.
+
+## Configuration
+
+### General settings
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | string | Required | Must be `custom:surveillance-card`. |
+| `cameras` | list | Required | Camera configurations; see [Camera settings](#camera-settings). |
+| `thumb_position` | string | `left` | Thumbnail position: `left`, `right`, `top`, `bottom`, or `none`. |
+| `camera_view` | string | `""` | Use `live` for a live stream; the default shows a periodically updated image. Live streaming requires a compatible camera and Home Assistant stream support. |
+| `muted` | boolean | `false` | Mute the live stream. |
+| `focus_motion` | boolean | `true` | Switch to a camera when a configured motion entity turns on. |
+| `show_capture_buttons` | boolean | `true` | Show snapshot and snapshot-sequence controls when supported. |
+| `show_light_switch` | boolean | `false` | Show a light control on thumbnails with a configured, available light entity. |
+| `thumb_interval` | number | `10` | Thumbnail refresh interval, in seconds. Also controls the interval between snapshots in a sequence. |
+| `update_interval` | number | `1` | Main image refresh interval, in seconds. |
+| `focus_interval` | number | `0` | Automatic camera rotation interval, in seconds. Values below `10` disable rotation. |
+| `recording_duration` | number | `10` | Target duration of a snapshot sequence, in seconds. |
+
+The visual editor sets a minimum of 0.5 seconds for `thumb_interval`, `update_interval`, and `recording_duration`.
+
+### Camera settings
+
+Each entry in `cameras` supports:
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `entity` | string | Required | Camera entity ID, such as `camera.front_porch`. |
+| `motion_entity` | string or list | None | One or more entity IDs whose `on` state indicates motion. |
+| `light_entity` | string | None | Light entity ID for the thumbnail control. |
+
+Motion entities do not have to be motion sensors: any entity whose `on` state should trigger the camera, such as a door sensor, can be used. To prevent automatic switching while retaining the configured entities, set `focus_motion: false`.
+
+## Using the card
+
+Select a thumbnail to change the main view. Thumbnails expand when hovered or when one of their controls receives keyboard focus. When thumbnails overflow, scroll the thumbnail area using touch, the keyboard, or the mouse wheel; horizontal scrolling can also use Shift and the mouse wheel.
+
+When enabled, a light control appears on thumbnails with an available configured light. Click it to toggle the light, or press and hold for more than 500 ms to open the light's more-info dialog. On devices without touch input, the light and capture controls appear on hover or keyboard focus; they remain visible on touch devices.
+
+### Snapshots
+
+The snapshot button downloads one JPG. The record button downloads a **sequence of JPG snapshots**, not an MP4 video, at the `thumb_interval` rate. The sequence can last longer than `recording_duration` because it ends on a snapshot interval. Depending on browser settings, downloading multiple files may require confirmation.
+
+Capture controls are not available in the Home Assistant iOS and Android apps and depend on the browser and device supporting image downloads.
+
+## Attribution and license
+
+This project is based on [custom-cards/surveillance-card](https://github.com/custom-cards/surveillance-card). It is distributed under the [Apache License 2.0](LICENSE).
