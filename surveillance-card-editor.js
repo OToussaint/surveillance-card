@@ -73,14 +73,6 @@ class SurveillanceCardEditor extends LitElement {
     const camera = cameras[selected];
 
     return html`
-      <ha-form
-        .hass=${this.hass}
-        .data=${this._config}
-        .schema=${this._schema}
-        .computeLabel=${this._computeLabel}
-        @value-changed=${this._valueChanged}
-      ></ha-form>
-
       <div class="cameras">
         <h3>Cameras</h3>
         <div class="camera-toolbar">
@@ -148,6 +140,14 @@ class SurveillanceCardEditor extends LitElement {
           </div>
         ` : ""}
       </div>
+
+      <ha-form
+        .hass=${this.hass}
+        .data=${this._config}
+        .schema=${this._schema}
+        .computeLabel=${this._computeLabel}
+        @value-changed=${this._valueChanged}
+      ></ha-form>
     `;
   }
 
@@ -157,13 +157,15 @@ class SurveillanceCardEditor extends LitElement {
    */
   get _schema() {
     return [
-      { name: "thumb_interval", selector: { number: { min: 0.5, step: 0.5, mode: "box" } } },
-      { name: "update_interval", selector: { number: { min: 0.5, step: 0.5, mode: "box" } } },
-      { name: "focus_interval", selector: { number: { min: 0, step: 1, mode: "box" } } },
-      { name: "recording_duration", selector: { number: { min: 0.5, step: 0.5, mode: "box" } } },
-      { name: "focus_motion", selector: { boolean: {} } },
-      { name: "show_capture_buttons", selector: { boolean: {} } },
-      { name: "show_light_switch", selector: { boolean: {} } },
+      {
+        name: "thumb_position",
+        selector: {
+          select: {
+            options: ["left", "right", "top", "bottom", "none"],
+            mode: "dropdown",
+          },
+        },
+      },
       {
         name: "camera_view",
         selector: {
@@ -176,16 +178,14 @@ class SurveillanceCardEditor extends LitElement {
           },
         },
       },
-      {
-        name: "thumb_position",
-        selector: {
-          select: {
-            options: ["left", "right", "top", "bottom", "none"],
-            mode: "dropdown",
-          },
-        },
-      },
       { name: "muted", selector: { boolean: {} } },
+      { name: "focus_motion", selector: { boolean: {} } },
+      { name: "show_capture_buttons", selector: { boolean: {} } },
+      { name: "show_light_switch", selector: { boolean: {} } },
+      { name: "thumb_interval", selector: { number: { min: 0.5, step: 0.5, mode: "box" } } },
+      { name: "update_interval", selector: { number: { min: 0.5, step: 0.5, mode: "box" } } },
+      { name: "focus_interval", selector: { number: { min: 0, step: 1, mode: "box" } } },
+      { name: "recording_duration", selector: { number: { min: 0.5, step: 0.5, mode: "box" } } },
     ];
   }
 
@@ -345,6 +345,10 @@ class SurveillanceCardEditor extends LitElement {
    */
   static get styles() {
     return css`
+      .cameras {
+        margin-bottom: 16px;
+      }
+
       .camera-toolbar {
         display: flex;
         align-items: center;
