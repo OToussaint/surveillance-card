@@ -2,7 +2,7 @@
 
 A Home Assistant dashboard card for monitoring multiple cameras. View camera thumbnails alongside a larger selected view, switch automatically on motion, and optionally control associated lights.
 
-![Latest release](https://img.shields.io/github/v/release/OToussaint/surveillance-card?color=green&display_name=tag&style=for-the-badge)
+![Latest release](https://img.shields.io/github/v/release/OToussaint/surveillance-card?include_prereleases&color=green&display_name=tag&style=for-the-badge)
 ![License](https://img.shields.io/github/license/OToussaint/surveillance-card?color=blue&style=for-the-badge)
 
 ![Surveillance Card screenshot](surveillancecard.png)
