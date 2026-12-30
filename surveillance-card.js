@@ -333,9 +333,9 @@ class SurveillanceCard extends LitElement {
     if (isLongClick) {
       this.dispatchEvent(new CustomEvent("hass-more-info", {
         detail: { entityId: lightEntity },
-                  bubbles: true,
-                  composed: true,
-                }));
+        bubbles: true,
+        composed: true,
+      }));
     } else {
       await this.hass.callService("light", "toggle", { entity_id: lightEntity });
     }
@@ -613,11 +613,11 @@ class SurveillanceCard extends LitElement {
         width: 100%;
         height: auto;
         min-height: 60.6667px;
-        border: 0;
+        border: 1px solid var(--primary-background-color);
       }
 
       .thumb {
-        --thumb-border-width: 0px;
+        --thumb-border-width: 1px;
         width: 100%;
         padding: 2px 4px;
         position: relative;
